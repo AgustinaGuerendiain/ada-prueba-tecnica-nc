@@ -66,6 +66,7 @@
 
 <script setup>
 import { ref, watch } from "vue";
+import { useRouter } from "vue-router";
 
 import { useAuthStore } from "../../stores/auth";
 
@@ -78,6 +79,7 @@ import Message from "primevue/message";
 const username = ref("");
 const password = ref("");
 const authStore = useAuthStore();
+const router = useRouter();
 
 const loading = ref(false);
 const error = ref("");
@@ -96,6 +98,7 @@ async function handleLogin() {
 
   try {
     await authStore.login(username.value, password.value);
+    await router.push({ name: "dashboard" });
   } catch (err) {
     error.value =
       err.response?.status === 401

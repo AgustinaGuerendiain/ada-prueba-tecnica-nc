@@ -1,0 +1,64 @@
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-primary-dark);
+  color: var(--color-surface);
+}
+
+/* Brand */
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-header__logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.app-header__company {
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+}
+
+/* User */
+.app-header__user {
+  --p-button-text-primary-color: var(--color-surface);
+  --p-button-text-primary-hover-background: rgba(255, 255, 255, 0.1);
+  --p-button-text-primary-active-background: rgba(255, 255, 255, 0.2);
+
+  min-height: 44px;
+  gap: 0.5rem;
+}
+
+.app-header__avatar {
+  --p-avatar-background: var(--p-primary-100);
+  --p-avatar-color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.app-header__user:focus-visible {
+  outline: 2px solid var(--p-primary-200);
+  outline-offset: 2px;
+}
+
+.app-header__username {
+  display: none;
+}
+
+/* Desktop */
+@media (min-width: 768px) {
+  .app-header {
+    padding: 1rem 2rem;
+  }
+
+  .app-header__username {
+    display: inline;
+    font-size: 0.875rem;
+  }
+}

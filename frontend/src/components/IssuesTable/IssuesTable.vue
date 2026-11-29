@@ -1,0 +1,241 @@
+<template>
+  <div class="issues-table">
+    <div v-if="!issues.length" class="issues-table__empty">
+      <i class="pi pi-search" aria-hidden="true"></i>
+
+      <strong>No se encontraron no conformidades</strong>
+      <p>Prueba modificando los filtros seleccionados.</p>
+    </div>
+
+    <template v-else>
+      <!-- Desktop -->
+      <div class="issues-table__desktop">
+        <DataTable :value="paginatedIssues" dataKey="id" stripedRows>
+          <Column header="No conformidad">
+            <template #body="{ data }">
+              <div class="issue-cell">
+                <span class="issue-cell__secondary"> #{{ data.id }} </span>
+
+                <strong>{{ data.titulo }}</strong>
+              </div>
+            </template>
+          </Column>
+
+          <Column header="Hotel / Sección">
+            <template #body="{ data }">
+              <div class="issue-cell">
+                <span>{{ data.hotelNombre }}</span>
+
+                <span class="issue-cell__secondary">
+                  {{ getSectionLabel(data.seccion) }}
+                </span>
+              </div>
+            </template>
+          </Column>
+
+          <Column field="responsable" header="Responsable" />
+
+          <Column field="estado" header="Estado">
+            <template #body="{ data }">
+              <Tag
+                :value="STATUS_CONFIG[data.estado].label"
+                :severity="STATUS_CONFIG[data.estado].severity"
+              />
+            </template>
+          </Column>
+
+          <Column field="prioridad" header="Prioridad">
+            <template #body="{ data }">
+              <Tag
+                :value="PRIORITY_CONFIG[data.prioridad].label"
+                :severity="PRIORITY_CONFIG[data.prioridad].severity"
+              />
+            </template>
+          </Column>
+
+          <Column field="dueDate" header="Vencimiento">
+            <template #body="{ data }">
+              <div class="issue-date">
+                <span>
+                  {{ formatDisplayDate(data.dueDate) }}
+                </span>
+
+                <span v-if="data.overdue" class="issue-date--overdue">
+                  <i class="pi pi-clock" aria-hidden="true"></i>
+                  Vencida
+                </span>
+              </div>
+            </template>
+          </Column>
+
+          <Column header="Detalle">
+            <template #body="{ data }">
+              <RouterLink
+                :to="{
+                  name: 'issue-detail',
+                  params: { id: data.id },
+                }"
+                class="issue-detail-link"
+                :aria-label="`Ver detalle de la NC ${data.id}`"
+                title="Ver detalle"
+              >
+                <i class="pi pi-eye" aria-hidden="true"></i>
+              </RouterLink>
+            </template>
+          </Column>
+        </DataTable>
+      </div>
+
+      <!-- Mobile y tablet -->
+      <div class="issues-table__mobile">
+        <Accordion v-model:value="expandedIssues" multiple>
+          <AccordionPanel
+            v-for="issue in paginatedIssues"
+            :key="issue.id"
+            :value="String(issue.id)"
+          >
+            <AccordionHeader>
+              <div class="issue-mobile__summary">
+                <span class="issue-mobile__id"> #{{ issue.id }} </span>
+
+                <strong class="issue-mobile__title">
+                  {{ issue.titulo }}
+                </strong>
+
+                <span class="issue-mobile__hotel">
+                  {{ issue.hotelNombre }}
+                </span>
+
+                <div class="issue-mobile__tags">
+                  <Tag
+                    :value="STATUS_CONFIG[issue.estado].label"
+                    :severity="STATUS_CONFIG[issue.estado].severity"
+                  />
+
+                  <Tag
+                    :value="PRIORITY_CONFIG[issue.prioridad].label"
+                    :severity="PRIORITY_CONFIG[issue.prioridad].severity"
+                  />
+
+                  <Tag v-if="issue.overdue" value="Vencida" severity="warn" />
+                </div>
+              </div>
+            </AccordionHeader>
+
+            <AccordionContent>
+              <dl class="issue-mobile__details">
+                <div>
+                  <dt>Sección</dt>
+                  <dd>{{ getSectionLabel(issue.seccion) }}</dd>
+                </div>
+
+                <div>
+                  <dt>Responsable</dt>
+                  <dd>{{ issue.responsable }}</dd>
+                </div>
+
+                <div>
+                  <dt>Vencimiento</dt>
+                  <dd>
+                    {{ formatDisplayDate(issue.dueDate) }}
+                  </dd>
+                </div>
+              </dl>
+
+              <div class="issue-mobile__actions">
+                <RouterLink
+                  :to="{
+                    name: 'issue-detail',
+                    params: { id: issue.id },
+                  }"
+                  class="issue-detail-link"
+                  :aria-label="`Ver detalle de la NC ${issue.id}`"
+                >
+                  <i class="pi pi-eye" aria-hidden="true"></i>
+                  <span>Ver detalle</span>
+                </RouterLink>
+              </div>
+            </AccordionContent>
+          </AccordionPanel>
+        </Accordion>
+      </div>
+
+      <!-- Paginación compartida -->
+      <Paginator
+        v-model:first="first"
+        v-model:rows="rows"
+        :totalRecords="issues.length"
+        :rowsPerPageOptions="[10, 20, 50]"
+        :template="{
+          '767px':
+            'PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown',
+          default:
+            'FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown',
+        }"
+        currentPageReportTemplate="{first}-{last} de {totalRecords}"
+      />
+    </template>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch } from "vue";
+import { RouterLink } from "vue-router";
+
+import DataTable from "primevue/datatable";
+import Column from "primevue/column";
+import Tag from "primevue/tag";
+import Paginator from "primevue/paginator";
+
+import Accordion from "primevue/accordion";
+import AccordionPanel from "primevue/accordionpanel";
+import AccordionHeader from "primevue/accordionheader";
+import AccordionContent from "primevue/accordioncontent";
+
+import {
+  STATUS_CONFIG,
+  PRIORITY_CONFIG,
+  SECTION_OPTIONS,
+} from "../../constants/issues";
+
+import { formatDisplayDate } from "../../utils/dates";
+
+const props = defineProps({
+  issues: {
+    type: Array,
+    required: true,
+  },
+});
+
+const first = ref(0);
+const rows = ref(10);
+const expandedIssues = ref([]);
+
+const paginatedIssues = computed(() =>
+  props.issues.slice(first.value, first.value + rows.value),
+);
+
+function getSectionLabel(section) {
+  return (
+    SECTION_OPTIONS.find((option) => option.value === section)?.label ?? section
+  );
+}
+
+watch(
+  () => props.issues,
+  () => {
+    first.value = 0;
+    expandedIssues.value = [];
+  },
+);
+
+watch(rows, () => {
+  first.value = 0;
+});
+
+watch(first, () => {
+  expandedIssues.value = [];
+});
+</script>
+
+<style src="./IssuesTable.css" scoped></style>

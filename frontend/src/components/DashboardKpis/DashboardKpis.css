@@ -1,0 +1,141 @@
+.dashboard-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.dashboard-attention h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.dashboard-attention__list {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.dashboard-attention__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 1rem;
+  border: none;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.dashboard-attention__row + .dashboard-attention__row {
+  border-top: 1px solid var(--color-border);
+}
+
+.dashboard-attention__row--active {
+  background: var(--p-primary-50);
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+
+.dashboard-attention__row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+.attention-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+}
+
+.attention-icon--warning {
+  background: #fef3c7;
+  color: var(--color-warning);
+}
+
+.attention-icon--danger {
+  background: #fee2e2;
+  color: var(--color-error);
+}
+
+.attention-count {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.attention-count--warning {
+  color: var(--color-warning);
+}
+
+.attention-count--danger {
+  color: var(--color-error);
+}
+
+.attention-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.attention-text small {
+  display: none;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.attention-action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-primary);
+  font-size: 0.875rem;
+  flex-shrink: 0;
+}
+
+.attention-action span {
+  display: none;
+}
+
+@media (hover: hover) {
+  .dashboard-attention__row:hover {
+    background: var(--p-primary-50);
+  }
+}
+
+@media (min-width: 768px) {
+  .dashboard-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .attention-text small,
+  .attention-action span {
+    display: block;
+  }
+
+  .attention-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .attention-count {
+    font-size: 1.5rem;
+  }
+}
