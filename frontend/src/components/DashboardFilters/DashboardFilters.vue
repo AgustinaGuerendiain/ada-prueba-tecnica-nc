@@ -1,13 +1,20 @@
 <template>
-  <Panel :header="panelTitle" v-model:collapsed="collapsed" toggleable>
-    <template #toggleicon="{ collapsed }">
-      <i
-        :class="collapsed ? 'pi pi-chevron-down' : 'pi pi-chevron-up'"
-        aria-hidden="true"
-      ></i>
-    </template>
+  <section class="dashboard-filters" aria-labelledby="context-heading">
+    <div class="dashboard-filters__heading">
+      <h2 id="context-heading">Contexto de consulta</h2>
 
-    <div class="dashboard-filters">
+      <Button
+        label="Limpiar"
+        icon="pi pi-filter-slash"
+        severity="secondary"
+        variant="text"
+        size="small"
+        :disabled="!hasFilters"
+        @click="emit('reset')"
+      />
+    </div>
+
+    <div class="dashboard-filters__fields">
       <div class="dashboard-filters__field">
         <label for="hotel">Hotel</label>
 
@@ -46,31 +53,24 @@
           inputId="dateRange"
           selectionMode="range"
           dateFormat="dd/mm/yy"
-          placeholder="Seleccionar período"
+          placeholder="Todo el período"
           :manualInput="false"
           showIcon
           showClear
           fluid
         />
+
+        <small v-if="selectedDateRange?.[0] && !selectedDateRange?.[1]">
+          Selecciona también la fecha de fin.
+        </small>
       </div>
     </div>
-
-    <div class="dashboard-filters__actions">
-      <Button
-        label="Limpiar filtros"
-        icon="pi pi-filter-slash"
-        variant="text"
-        size="small"
-        :disabled="!selectedHotel && !selectedSection && !selectedDateRange"
-        @click="emit('reset')"
-      />
-    </div>
-  </Panel>
+  </section>
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
-import Panel from "primevue/panel";
+import { computed } from "vue";
+
 import Select from "primevue/select";
 import DatePicker from "primevue/datepicker";
 import Button from "primevue/button";
@@ -101,22 +101,11 @@ const selectedDateRange = defineModel("selectedDateRange", {
 
 const emit = defineEmits(["reset"]);
 
-const collapsed = ref(window.matchMedia("(max-width: 767px)").matches);
-
-const activeFilterCount = computed(() => {
-  const [startDate, endDate] = selectedDateRange.value ?? [];
-
-  return [
-    selectedHotel.value !== null,
-    selectedSection.value !== null,
-    Boolean(startDate && endDate),
-  ].filter(Boolean).length;
-});
-
-const panelTitle = computed(() =>
-  activeFilterCount.value
-    ? `Filtros generales (${activeFilterCount.value})`
-    : "Filtros generales",
+const hasFilters = computed(
+  () =>
+    selectedHotel.value != null ||
+    selectedSection.value != null ||
+    Boolean(selectedDateRange.value?.[0]),
 );
 </script>
 

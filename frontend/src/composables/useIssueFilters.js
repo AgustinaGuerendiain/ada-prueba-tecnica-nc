@@ -1,4 +1,5 @@
 import { ref, computed, watch } from "vue";
+
 import { formatLocalDate } from "../utils/dates";
 
 import { ISSUE_STATUS, ISSUE_PRIORITY } from "../constants/issues";
@@ -9,13 +10,13 @@ export function useIssueFilters(issues) {
   const selectedSection = ref(null);
   const selectedDateRange = ref(null);
 
-  // Filtros del listado
+  // Filtros del la tabla
   const selectedStatuses = ref([]);
   const selectedPriority = ref(null);
   const searchQuery = ref("");
   const onlyOverdue = ref(false);
 
-  // Filtrado general
+  // Aplica filtros generales
   const globalFilteredIssues = computed(() => {
     const [startDate, endDate] = selectedDateRange.value ?? [];
 
@@ -26,10 +27,10 @@ export function useIssueFilters(issues) {
       const openedDate = issue.openedAt.slice(0, 10);
 
       const matchesHotel =
-        selectedHotel.value === null || issue.hotelId === selectedHotel.value;
+        selectedHotel.value == null || issue.hotelId === selectedHotel.value;
 
       const matchesSection =
-        selectedSection.value === null ||
+        selectedSection.value == null ||
         issue.seccion === selectedSection.value;
 
       const matchesDate =
@@ -63,7 +64,7 @@ export function useIssueFilters(issues) {
       ).length,
   );
 
-  // Indicadores de atención
+  // Indicadores de atencion
   const overdueIssues = computed(
     () => globalFilteredIssues.value.filter((issue) => issue.overdue).length,
   );
@@ -77,7 +78,7 @@ export function useIssueFilters(issues) {
       ).length,
   );
 
-  // Normalizar la selección del MultiSelect para trabajar con array siempre
+  // Normaliza la selección del MultiSelect para que use array
   const statuses = computed(() => selectedStatuses.value ?? []);
 
   const onlyClosed = computed(
@@ -86,7 +87,7 @@ export function useIssueFilters(issues) {
       statuses.value.includes(ISSUE_STATUS.CLOSED),
   );
 
-  // Filtrado final del listado
+  // Aplica filtros particulares del listado
   const filteredIssues = computed(() => {
     const query = searchQuery.value.trim().toLowerCase();
 
@@ -95,7 +96,7 @@ export function useIssueFilters(issues) {
         statuses.value.length === 0 || statuses.value.includes(issue.estado);
 
       const matchesPriority =
-        selectedPriority.value === null ||
+        selectedPriority.value == null ||
         issue.prioridad === selectedPriority.value;
 
       const matchesOverdue = !onlyOverdue.value || issue.overdue;
@@ -111,8 +112,8 @@ export function useIssueFilters(issues) {
     });
   });
 
-  // Indicador activo segun los filtros actuales
-  const activeKpi = computed(() => {
+  // Determina si los filtros coinciden con alguna alerta
+  const activeAlert = computed(() => {
     if (searchQuery.value.trim()) return null;
 
     const selected = statuses.value;
@@ -123,25 +124,8 @@ export function useIssueFilters(issues) {
       selected.length === 0 ||
       selected.length === Object.keys(ISSUE_STATUS).length;
 
-    if (allStatuses && !priority && !overdue) {
-      return "all";
-    }
-
     if (allStatuses && !priority && overdue) {
       return "overdue";
-    }
-
-    if (!priority && !overdue && selected.length === 1) {
-      switch (selected[0]) {
-        case ISSUE_STATUS.OPEN:
-          return "open";
-
-        case ISSUE_STATUS.IN_PROGRESS:
-          return "inProgress";
-
-        case ISSUE_STATUS.CLOSED:
-          return "closed";
-      }
     }
 
     if (
@@ -170,34 +154,25 @@ export function useIssueFilters(issues) {
     onlyOverdue.value = false;
   }
 
-  function selectKpi(kpi) {
-    const isActive = activeKpi.value === kpi;
+  function selectAlert(alert) {
+    if (alert !== "overdue" && alert !== "critical") {
+      return;
+    }
+
+    const isActive = activeAlert.value === alert;
 
     resetListFilters();
 
     if (isActive) return;
 
-    switch (kpi) {
-      case "open":
-        selectedStatuses.value = [ISSUE_STATUS.OPEN];
-        break;
+    if (alert === "overdue") {
+      onlyOverdue.value = true;
+    }
 
-      case "inProgress":
-        selectedStatuses.value = [ISSUE_STATUS.IN_PROGRESS];
-        break;
+    if (alert === "critical") {
+      selectedStatuses.value = [ISSUE_STATUS.OPEN, ISSUE_STATUS.IN_PROGRESS];
 
-      case "closed":
-        selectedStatuses.value = [ISSUE_STATUS.CLOSED];
-        break;
-
-      case "overdue":
-        onlyOverdue.value = true;
-        break;
-
-      case "critical":
-        selectedStatuses.value = [ISSUE_STATUS.OPEN, ISSUE_STATUS.IN_PROGRESS];
-        selectedPriority.value = ISSUE_PRIORITY.CRITICAL;
-        break;
+      selectedPriority.value = ISSUE_PRIORITY.CRITICAL;
     }
   }
 
@@ -216,7 +191,7 @@ export function useIssueFilters(issues) {
     searchQuery,
     onlyOverdue,
     onlyClosed,
-    activeKpi,
+    activeAlert,
     globalFilteredIssues,
     totalIssues,
     openIssues,
@@ -225,7 +200,7 @@ export function useIssueFilters(issues) {
     overdueIssues,
     criticalIssues,
     filteredIssues,
-    selectKpi,
+    selectAlert,
     resetGlobalFilters,
     resetListFilters,
   };

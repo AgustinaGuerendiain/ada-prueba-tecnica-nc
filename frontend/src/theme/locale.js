@@ -1,0 +1,107 @@
+const localeES = {
+  accept: "Aceptar",
+  reject: "Rechazar",
+  cancel: "Cancelar",
+  clear: "Limpiar",
+  apply: "Aplicar",
+  today: "Hoy",
+
+  firstDayOfWeek: 1,
+  dateFormat: "dd/mm/yy",
+  weekHeader: "Sem",
+
+  dayNames: [
+    "Domingo",
+    "Lunes",
+    "Martes",
+    "Miércoles",
+    "Jueves",
+    "Viernes",
+    "Sábado",
+  ],
+
+  dayNamesShort: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+
+  dayNamesMin: ["D", "L", "M", "X", "J", "V", "S"],
+
+  monthNames: [
+    "Enero",
+    "Febrero",
+    "Marzo",
+    "Abril",
+    "Mayo",
+    "Junio",
+    "Julio",
+    "Agosto",
+    "Septiembre",
+    "Octubre",
+    "Noviembre",
+    "Diciembre",
+  ],
+
+  monthNamesShort: [
+    "Ene",
+    "Feb",
+    "Mar",
+    "Abr",
+    "May",
+    "Jun",
+    "Jul",
+    "Ago",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dic",
+  ],
+
+  chooseYear: "Seleccionar año",
+  chooseMonth: "Seleccionar mes",
+  chooseDate: "Seleccionar fecha",
+  prevDecade: "Década anterior",
+  nextDecade: "Década siguiente",
+  prevYear: "Año anterior",
+  nextYear: "Año siguiente",
+  prevMonth: "Mes anterior",
+  nextMonth: "Mes siguiente",
+
+  weak: "Débil",
+  medium: "Media",
+  strong: "Fuerte",
+  passwordPrompt: "Introduce una contraseña",
+
+  emptyFilterMessage: "No se encontraron resultados",
+  emptyMessage: "No hay opciones disponibles",
+  emptySelectionMessage: "Sin elementos seleccionados",
+  emptySearchMessage: "No se encontraron resultados",
+  searchMessage: "{0} resultados disponibles",
+  selectionMessage: "{0} elementos seleccionados",
+
+  aria: {
+    trueLabel: "Verdadero",
+    falseLabel: "Falso",
+    nullLabel: "Sin seleccionar",
+    selectAll: "Todos los elementos seleccionados",
+    unselectAll: "Ningún elemento seleccionado",
+    close: "Cerrar",
+    previous: "Anterior",
+    next: "Siguiente",
+    navigation: "Navegación",
+
+    pageLabel: "Página {page}",
+    firstPageLabel: "Primera página",
+    lastPageLabel: "Última página",
+    nextPageLabel: "Página siguiente",
+    prevPageLabel: "Página anterior",
+    rowsPerPageLabel: "Registros por página",
+    jumpToPageDropdownLabel: "Seleccionar página",
+    jumpToPageInputLabel: "Ir a la página",
+
+    expandRow: "Expandir fila",
+    collapseRow: "Contraer fila",
+    listLabel: "Lista de opciones",
+    showPassword: "Mostrar contraseña",
+    hidePassword: "Ocultar contraseña",
+  },
+};
+
+export default localeES;

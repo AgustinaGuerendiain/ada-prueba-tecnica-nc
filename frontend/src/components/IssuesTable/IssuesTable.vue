@@ -76,7 +76,7 @@
                   params: { id: data.id },
                 }"
                 class="issue-detail-link"
-                :aria-label="`Ver detalle de la NC ${data.id}`"
+                :aria-label="`Ver detalle de la no conformidad ${data.id}`"
                 title="Ver detalle"
               >
                 <i class="pi pi-eye" aria-hidden="true"></i>
@@ -95,7 +95,7 @@
             :value="String(issue.id)"
           >
             <AccordionHeader>
-              <div class="issue-mobile__summary">
+              <span class="issue-mobile__summary">
                 <span class="issue-mobile__id"> #{{ issue.id }} </span>
 
                 <strong class="issue-mobile__title">
@@ -106,7 +106,7 @@
                   {{ issue.hotelNombre }}
                 </span>
 
-                <div class="issue-mobile__tags">
+                <span class="issue-mobile__tags">
                   <Tag
                     :value="STATUS_CONFIG[issue.estado].label"
                     :severity="STATUS_CONFIG[issue.estado].severity"
@@ -118,8 +118,8 @@
                   />
 
                   <Tag v-if="issue.overdue" value="Vencida" severity="warn" />
-                </div>
-              </div>
+                </span>
+              </span>
             </AccordionHeader>
 
             <AccordionContent>
@@ -149,7 +149,7 @@
                     params: { id: issue.id },
                   }"
                   class="issue-detail-link"
-                  :aria-label="`Ver detalle de la NC ${issue.id}`"
+                  :aria-label="`Ver detalle de la no conformidad ${issue.id}`"
                 >
                   <i class="pi pi-eye" aria-hidden="true"></i>
                   <span>Ver detalle</span>
@@ -161,19 +161,21 @@
       </div>
 
       <!-- Paginación compartida -->
-      <Paginator
-        v-model:first="first"
-        v-model:rows="rows"
-        :totalRecords="issues.length"
-        :rowsPerPageOptions="[10, 20, 50]"
-        :template="{
-          '767px':
-            'PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown',
-          default:
-            'FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown',
-        }"
-        currentPageReportTemplate="{first}-{last} de {totalRecords}"
-      />
+      <div class="issues-table__pagination">
+        <Paginator
+          v-model:first="first"
+          v-model:rows="rows"
+          :totalRecords="issues.length"
+          :rowsPerPageOptions="[5, 10, 20, 50]"
+          :template="{
+            '767px':
+              'PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown',
+            default:
+              'CurrentPageReport FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown',
+          }"
+          currentPageReportTemplate="{first}-{last} de {totalRecords}"
+        />
+      </div>
     </template>
   </div>
 </template>
@@ -192,13 +194,10 @@ import AccordionPanel from "primevue/accordionpanel";
 import AccordionHeader from "primevue/accordionheader";
 import AccordionContent from "primevue/accordioncontent";
 
-import {
-  STATUS_CONFIG,
-  PRIORITY_CONFIG,
-  SECTION_OPTIONS,
-} from "../../constants/issues";
+import { STATUS_CONFIG, PRIORITY_CONFIG } from "../../constants/issues";
 
 import { formatDisplayDate } from "../../utils/dates";
+import { getSectionLabel } from "../../utils/issues";
 
 const props = defineProps({
   issues: {
@@ -208,18 +207,12 @@ const props = defineProps({
 });
 
 const first = ref(0);
-const rows = ref(10);
+const rows = ref(5);
 const expandedIssues = ref([]);
 
 const paginatedIssues = computed(() =>
   props.issues.slice(first.value, first.value + rows.value),
 );
-
-function getSectionLabel(section) {
-  return (
-    SECTION_OPTIONS.find((option) => option.value === section)?.label ?? section
-  );
-}
 
 watch(
   () => props.issues,
@@ -231,6 +224,7 @@ watch(
 
 watch(rows, () => {
   first.value = 0;
+  expandedIssues.value = [];
 });
 
 watch(first, () => {

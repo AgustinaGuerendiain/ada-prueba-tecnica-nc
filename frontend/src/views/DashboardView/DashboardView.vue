@@ -1,13 +1,36 @@
 <template>
   <main class="dashboard">
-    <div class="dashboard__heading">
-      <h1>Cuadro de mando</h1>
-      <p>Seguimiento y gestión de no conformidades</p>
+    <header class="dashboard__heading">
+      <h1>Gestión de no conformidades</h1>
+    </header>
+
+    <!-- Cargando -->
+    <div
+      v-if="loading"
+      class="dashboard__loading"
+      role="status"
+      aria-label="Cargando no conformidades"
+    >
+      <Skeleton height="100px" />
+      <Skeleton height="260px" />
+      <Skeleton height="300px" />
     </div>
 
-    <p v-if="loading">Cargando...</p>
-    <p v-else-if="error">{{ error }}</p>
+    <!-- Error -->
+    <div v-else-if="error" class="dashboard__error">
+      <Message severity="error">
+        {{ error }}
+      </Message>
 
+      <Button
+        label="Reintentar"
+        icon="pi pi-refresh"
+        variant="outlined"
+        @click="loadDashboard"
+      />
+    </div>
+
+    <!-- Dashboard -->
     <template v-else>
       <DashboardFilters
         :hotels="hotels"
@@ -24,8 +47,8 @@
         :closedIssues="closedIssues"
         :overdueIssues="overdueIssues"
         :criticalIssues="criticalIssues"
-        :activeKpi="activeKpi"
-        @select="handleKpiSelect"
+        :activeAlert="activeAlert"
+        @select-alert="handleAlertSelect"
       />
 
       <section
@@ -34,34 +57,69 @@
         aria-labelledby="issues-heading"
       >
         <div class="dashboard__issues-heading">
-          <h2 id="issues-heading">No conformidades</h2>
+          <h2 id="issues-heading" ref="issuesHeading" tabindex="-1">
+            Listado de no conformidades
+          </h2>
 
-          <span aria-live="polite">
-            {{ filteredIssues.length }} resultados
+          <span class="dashboard__results" aria-live="polite">
+            {{ filteredIssues.length }}
+            {{ filteredIssues.length === 1 ? "resultado" : "resultados" }}
           </span>
         </div>
 
-        <IssuesListFilters
-          v-model:selectedStatuses="selectedStatuses"
-          v-model:selectedPriority="selectedPriority"
-          v-model:searchQuery="searchQuery"
-          v-model:onlyOverdue="onlyOverdue"
-          :onlyClosed="onlyClosed"
-          @reset="resetListFilters"
-        />
+        <!-- Contexto activo -->
+        <div class="dashboard__context">
+          <span class="dashboard__context-label"> Contexto de consulta: </span>
 
-        <IssuesTable :issues="filteredIssues" />
+          <div
+            v-if="activeGlobalFilters.length"
+            class="dashboard__active-filters"
+          >
+            <button
+              v-for="filter in activeGlobalFilters"
+              :key="filter.id"
+              type="button"
+              class="dashboard__filter-chip"
+              :aria-label="`Quitar filtro: ${filter.label}`"
+              @click="removeGlobalFilter(filter.id)"
+            >
+              <i :class="filter.icon" aria-hidden="true"></i>
+
+              <span>{{ filter.label }}</span>
+
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <span v-else class="dashboard__context-empty">
+            Sin filtros generales aplicados.
+          </span>
+        </div>
+
+        <!-- Filtros particulares y listado -->
+        <div class="dashboard__results-panel">
+          <IssuesListFilters
+            v-model:selectedStatuses="selectedStatuses"
+            v-model:selectedPriority="selectedPriority"
+            v-model:searchQuery="searchQuery"
+            v-model:onlyOverdue="onlyOverdue"
+            :onlyClosed="onlyClosed"
+            @reset="resetListFilters"
+          />
+
+          <IssuesTable :issues="filteredIssues" />
+        </div>
       </section>
     </template>
   </main>
 </template>
 
 <script setup>
-defineOptions({
-  name: "DashboardView",
-});
+import { ref, computed, nextTick } from "vue";
 
-import { ref, nextTick } from "vue";
+import Button from "primevue/button";
+import Message from "primevue/message";
+import Skeleton from "primevue/skeleton";
 
 import { useDashboardData } from "../../composables/useDashboardData";
 import { useIssueFilters } from "../../composables/useIssueFilters";
@@ -71,7 +129,15 @@ import DashboardKpis from "../../components/DashboardKpis/DashboardKpis.vue";
 import IssuesListFilters from "../../components/IssuesListFilters/IssuesListFilters.vue";
 import IssuesTable from "../../components/IssuesTable/IssuesTable.vue";
 
-const { issues, hotels, loading, error } = useDashboardData();
+import { getSectionLabel } from "../../utils/issues";
+
+import { formatLocalDate, formatDisplayDate } from "../../utils/dates";
+
+defineOptions({
+  name: "DashboardView",
+});
+
+const { issues, hotels, loading, error, loadDashboard } = useDashboardData();
 
 const {
   selectedHotel,
@@ -82,7 +148,7 @@ const {
   searchQuery,
   onlyOverdue,
   onlyClosed,
-  activeKpi,
+  activeAlert,
   totalIssues,
   openIssues,
   inProgressIssues,
@@ -90,30 +156,92 @@ const {
   overdueIssues,
   criticalIssues,
   filteredIssues,
-  selectKpi,
+  selectAlert,
   resetGlobalFilters,
   resetListFilters,
 } = useIssueFilters(issues);
 
 const issuesSection = ref(null);
+const issuesHeading = ref(null);
 
-async function handleKpiSelect(kpi) {
-  const wasActive = activeKpi.value === kpi;
+// Representación visual de los filtros generales
+const activeGlobalFilters = computed(() => {
+  const filters = [];
 
-  selectKpi(kpi);
+  if (selectedHotel.value != null) {
+    const hotel = hotels.value.find(
+      (hotel) => hotel.id === selectedHotel.value,
+    );
 
-  if (!wasActive && window.matchMedia("(max-width: 1023px)").matches) {
-    await nextTick();
-
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    issuesSection.value?.scrollIntoView({
-      behavior: reducedMotion ? "instant" : "smooth",
-      block: "start",
+    filters.push({
+      id: "hotel",
+      label: hotel?.nombre ?? "Hotel seleccionado",
+      icon: "pi pi-building",
     });
   }
+
+  if (selectedSection.value) {
+    filters.push({
+      id: "section",
+      label: getSectionLabel(selectedSection.value),
+      icon: "pi pi-th-large",
+    });
+  }
+
+  const [startDate, endDate] = selectedDateRange.value ?? [];
+
+  if (startDate && endDate) {
+    const from = formatDisplayDate(formatLocalDate(startDate));
+
+    const to = formatDisplayDate(formatLocalDate(endDate));
+
+    filters.push({
+      id: "date",
+      label: `${from} - ${to}`,
+      icon: "pi pi-calendar",
+    });
+  }
+
+  return filters;
+});
+
+function removeGlobalFilter(id) {
+  switch (id) {
+    case "hotel":
+      selectedHotel.value = null;
+      break;
+
+    case "section":
+      selectedSection.value = null;
+      break;
+
+    case "date":
+      selectedDateRange.value = null;
+      break;
+  }
+}
+
+async function handleAlertSelect(alert) {
+  const wasActive = activeAlert.value === alert;
+
+  selectAlert(alert);
+
+  if (wasActive) return;
+
+  await nextTick();
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  issuesHeading.value?.focus({
+    preventScroll: true,
+  });
+
+  issuesSection.value?.scrollIntoView({
+    behavior: reducedMotion ? "auto" : "smooth",
+    block: "start",
+  });
 }
 </script>
 

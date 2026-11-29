@@ -3,21 +3,33 @@ import { ref } from "vue";
 import http from "../api/http";
 
 export const useAuthStore = defineStore("auth", () => {
-  const token = ref(localStorage.getItem("ada_token") || "");
-  const username = ref(localStorage.getItem("ada_username") || "");
+  const token = ref(localStorage.getItem("ada_token"));
+  const username = ref(localStorage.getItem("ada_username"));
+  const displayName = ref(localStorage.getItem("ada_display_name"));
+  const role = ref(localStorage.getItem("ada_role"));
 
-  function setSession(newToken, newUsername) {
+  function setSession(newToken, newUsername, newDisplayName, newRole) {
     token.value = newToken;
     username.value = newUsername;
-    localStorage.setItem("ada_token", newToken);
-    localStorage.setItem("ada_username", newUsername);
+    displayName.value = newDisplayName || newUsername;
+    role.value = newRole || "";
+
+    localStorage.setItem("ada_token", token.value);
+    localStorage.setItem("ada_username", username.value);
+    localStorage.setItem("ada_display_name", displayName.value);
+    localStorage.setItem("ada_role", role.value);
   }
 
   function clearSession() {
-    token.value = "";
-    username.value = "";
+    token.value = null;
+    username.value = null;
+    displayName.value = null;
+    role.value = null;
+
     localStorage.removeItem("ada_token");
     localStorage.removeItem("ada_username");
+    localStorage.removeItem("ada_display_name");
+    localStorage.removeItem("ada_role");
   }
 
   async function login(username, password) {
@@ -26,8 +38,18 @@ export const useAuthStore = defineStore("auth", () => {
       password,
     });
 
-    setSession(data.token, data.username);
+    setSession(data.token, data.username, data.displayName, data.role);
+
+    return data;
   }
 
-  return { token, username, setSession, clearSession, login };
+  return {
+    token,
+    username,
+    displayName,
+    role,
+    setSession,
+    clearSession,
+    login,
+  };
 });

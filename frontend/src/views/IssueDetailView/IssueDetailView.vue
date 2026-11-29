@@ -1,13 +1,15 @@
 <template>
   <main class="issue-detail">
-    <!-- Navegación -->
-    <nav class="issue-detail__breadcrumb" aria-label="Ruta de navegación">
-      <RouterLink :to="{ name: 'dashboard' }"> Cuadro de mando </RouterLink>
+    <div class="issue-detail__navigation">
+      <RouterLink :to="{ name: 'dashboard' }" class="issue-detail__back">
+        <i class="pi pi-arrow-left" aria-hidden="true"></i>
+        Volver al listado
+      </RouterLink>
 
-      <i class="pi pi-chevron-right" aria-hidden="true"></i>
-
-      <span aria-current="page"> NC #{{ route.params.id }} </span>
-    </nav>
+      <span class="issue-detail__reference">
+        No conformidad #{{ route.params.id }}
+      </span>
+    </div>
 
     <!-- Cargando -->
     <div
@@ -19,6 +21,7 @@
       <Skeleton width="70%" height="2rem" />
       <Skeleton width="40%" height="1.5rem" />
       <Skeleton height="120px" />
+      <Skeleton height="160px" />
       <Skeleton height="240px" />
     </div>
 
@@ -39,36 +42,86 @@
     <!-- Detalle -->
     <template v-else-if="issue">
       <header class="issue-detail__heading">
-        <span class="issue-detail__reference">
-          No conformidad #{{ issue.id }}
-        </span>
-
         <h1>{{ issue.titulo }}</h1>
 
-        <div class="issue-detail__tags">
+        <div class="issue-detail__location">
+          <i class="pi pi-building" aria-hidden="true"></i>
+
+          <span>{{ issue.hotelNombre }}</span>
+
+          <template v-if="issue.ciudad">
+            <span aria-hidden="true">·</span>
+            <span>{{ issue.ciudad }}</span>
+          </template>
+
+          <span aria-hidden="true">·</span>
+          <span>{{ getSectionLabel(issue.seccion) }}</span>
+        </div>
+      </header>
+
+      <!-- Resumen operativo -->
+      <section class="issue-overview" aria-label="Situación actual">
+        <div class="issue-overview__item">
+          <span class="issue-overview__label">
+            <i class="pi pi-list-check" aria-hidden="true"></i>
+            Estado actual
+          </span>
+
           <Tag
             :value="STATUS_CONFIG[issue.estado].label"
             :severity="STATUS_CONFIG[issue.estado].severity"
           />
+        </div>
+
+        <div class="issue-overview__item">
+          <span class="issue-overview__label">
+            <i class="pi pi-flag" aria-hidden="true"></i>
+            Prioridad
+          </span>
 
           <Tag
-            :value="`Prioridad ${PRIORITY_CONFIG[issue.prioridad].label.toLowerCase()}`"
+            :value="PRIORITY_CONFIG[issue.prioridad].label"
             :severity="PRIORITY_CONFIG[issue.prioridad].severity"
           />
-
-          <Tag
-            v-if="issue.overdue"
-            value="Vencida"
-            severity="warn"
-            icon="pi pi-clock"
-          />
         </div>
-      </header>
+
+        <div class="issue-overview__item">
+          <span class="issue-overview__label">
+            <i class="pi pi-user" aria-hidden="true"></i>
+            Responsable
+          </span>
+
+          <strong class="issue-overview__value">
+            {{ issue.responsable || "Sin asignar" }}
+          </strong>
+        </div>
+
+        <div
+          class="issue-overview__item"
+          :class="{
+            'issue-overview__item--overdue': issue.overdue,
+          }"
+        >
+          <span class="issue-overview__label">
+            <i class="pi pi-calendar" aria-hidden="true"></i>
+            Vencimiento
+          </span>
+
+          <strong class="issue-overview__value">
+            {{ formatDisplayDate(issue.dueDate) }}
+          </strong>
+
+          <span v-if="issue.overdue" class="issue-overview__warning">
+            <i class="pi pi-clock" aria-hidden="true"></i>
+            Fuera de plazo
+          </span>
+        </div>
+      </section>
 
       <!-- Descripción -->
-      <Card>
+      <Card class="detail-card">
         <template #title>
-          <h2 class="detail-card__title">Descripción</h2>
+          <h2 class="detail-card__title">Descripción del hallazgo</h2>
         </template>
 
         <template #content>
@@ -78,109 +131,65 @@
         </template>
       </Card>
 
-      <div class="issue-detail__grid">
-        <!-- Información general -->
-        <Card>
-          <template #title>
-            <h2 class="detail-card__title">
-              <i class="pi pi-building" aria-hidden="true"></i>
-              Información general
-            </h2>
-          </template>
-
-          <template #content>
-            <dl class="detail-fields">
-              <div>
-                <dt>Hotel</dt>
-                <dd>{{ issue.hotelNombre }}</dd>
-
-                <span class="detail-fields__secondary">
-                  {{ issue.ciudad }}
-                </span>
-              </div>
-
-              <div>
-                <dt>Sección</dt>
-                <dd>{{ getSectionLabel(issue.seccion) }}</dd>
-              </div>
-
-              <div>
-                <dt>Responsable</dt>
-                <dd>{{ issue.responsable }}</dd>
-              </div>
-
-              <div>
-                <dt>Auditoría de origen</dt>
-                <dd>#{{ issue.auditId }}</dd>
-
-                <span
-                  v-if="issue.auditPlantilla"
-                  class="detail-fields__secondary"
-                >
-                  Plantilla: {{ issue.auditPlantilla }}
-                </span>
-              </div>
-            </dl>
-          </template>
-        </Card>
-
-        <!-- Fechas y plazos -->
-        <Card>
-          <template #title>
-            <h2 class="detail-card__title">
-              <i class="pi pi-calendar" aria-hidden="true"></i>
-              Fechas y plazos
-            </h2>
-          </template>
-
-          <template #content>
-            <dl class="detail-fields">
-              <div>
-                <dt>Fecha de apertura</dt>
-                <dd>
-                  {{ formatDisplayDateTime(issue.openedAt) }}
-                </dd>
-              </div>
-
-              <div>
-                <dt>Fecha de vencimiento</dt>
-
-                <dd
-                  :class="{
-                    'detail-fields__overdue': issue.overdue,
-                  }"
-                >
-                  {{ formatDisplayDate(issue.dueDate) }}
-                </dd>
-
-                <span v-if="issue.overdue" class="detail-fields__overdue-label">
-                  <i class="pi pi-clock" aria-hidden="true"></i>
-                  Fuera de plazo
-                </span>
-              </div>
-
-              <div>
-                <dt>Fecha de cierre</dt>
-                <dd>
-                  {{
-                    issue.closedAt
-                      ? formatDisplayDateTime(issue.closedAt)
-                      : "Sin cerrar"
-                  }}
-                </dd>
-              </div>
-            </dl>
-          </template>
-        </Card>
-      </div>
-
-      <!-- Historial -->
-      <Card>
+      <!-- Información de origen -->
+      <Card class="detail-card">
         <template #title>
           <h2 class="detail-card__title">
-            <i class="pi pi-history" aria-hidden="true"></i>
-            Historial de cambios
+            <i class="pi pi-clipboard" aria-hidden="true"></i>
+            Información de origen
           </h2>
+        </template>
+
+        <template #content>
+          <dl class="detail-fields">
+            <div>
+              <dt>Auditoría de origen</dt>
+
+              <dd>
+                {{ issue.auditId != null ? `#${issue.auditId}` : "—" }}
+              </dd>
+            </div>
+
+            <div v-if="issue.auditPlantilla">
+              <dt>Plantilla de auditoría</dt>
+              <dd>{{ issue.auditPlantilla }}</dd>
+            </div>
+
+            <div>
+              <dt>Fecha de apertura</dt>
+              <dd>
+                {{ formatDisplayDateTime(issue.openedAt) }}
+              </dd>
+            </div>
+
+            <div>
+              <dt>Fecha de cierre</dt>
+              <dd>
+                {{
+                  issue.closedAt
+                    ? formatDisplayDateTime(issue.closedAt)
+                    : "Sin cerrar"
+                }}
+              </dd>
+            </div>
+          </dl>
+        </template>
+      </Card>
+
+      <!-- Historial -->
+      <Card class="detail-card">
+        <template #title>
+          <div class="detail-card__heading">
+            <h2 class="detail-card__title">
+              <i class="pi pi-history" aria-hidden="true"></i>
+              Historial de cambios
+            </h2>
+
+            <span class="detail-card__count">
+              {{ history.length }}
+              {{ history.length === 1 ? "registro" : "registros" }}
+            </span>
+          </div>
         </template>
 
         <template #content>
@@ -189,8 +198,30 @@
             :value="history"
             class="issue-history"
           >
+            <template #marker="{ item }">
+              <span
+                class="history-marker"
+                :class="`history-marker--${STATUS_CONFIG[item.toStatus].severity}`"
+              >
+                <i
+                  :class="getHistoryIcon(item.toStatus)"
+                  aria-hidden="true"
+                ></i>
+              </span>
+            </template>
+
             <template #content="{ item }">
               <div class="history-entry">
+                <div class="history-entry__heading">
+                  <strong>
+                    {{ getHistoryTitle(item) }}
+                  </strong>
+
+                  <span class="history-entry__date">
+                    {{ formatDisplayDateTime(item.changedAt) }}
+                  </span>
+                </div>
+
                 <div class="history-entry__states">
                   <template v-if="item.fromStatus">
                     <Tag
@@ -201,23 +232,11 @@
                     <i class="pi pi-arrow-right" aria-hidden="true"></i>
                   </template>
 
-                  <span v-else class="history-entry__initial">
-                    {{
-                      item.toStatus === ISSUE_STATUS.OPEN
-                        ? "Apertura de la NC"
-                        : "Estado inicial"
-                    }}
-                  </span>
-
                   <Tag
                     :value="STATUS_CONFIG[item.toStatus].label"
                     :severity="STATUS_CONFIG[item.toStatus].severity"
                   />
                 </div>
-
-                <span class="history-entry__date">
-                  {{ formatDisplayDateTime(item.changedAt) }}
-                </span>
 
                 <span class="history-entry__user">
                   <i class="pi pi-user" aria-hidden="true"></i>
@@ -257,10 +276,11 @@ import {
   ISSUE_STATUS,
   STATUS_CONFIG,
   PRIORITY_CONFIG,
-  SECTION_OPTIONS,
 } from "../../constants/issues";
 
 import { formatDisplayDate, formatDisplayDateTime } from "../../utils/dates";
+
+import { getSectionLabel } from "../../utils/issues";
 
 const route = useRoute();
 
@@ -275,10 +295,46 @@ const history = computed(() =>
   ),
 );
 
-function getSectionLabel(section) {
-  return (
-    SECTION_OPTIONS.find((option) => option.value === section)?.label ?? section
-  );
+function getHistoryTitle(item) {
+  if (!item.fromStatus) {
+    return item.toStatus === ISSUE_STATUS.OPEN
+      ? "Apertura de la no conformidad"
+      : "Estado inicial";
+  }
+
+  if (
+    item.fromStatus === ISSUE_STATUS.CLOSED &&
+    item.toStatus === ISSUE_STATUS.OPEN
+  ) {
+    return "Reapertura de la no conformidad";
+  }
+
+  switch (item.toStatus) {
+    case ISSUE_STATUS.IN_PROGRESS:
+      return "Inicio de resolución";
+
+    case ISSUE_STATUS.CLOSED:
+      return "Cierre de la no conformidad";
+
+    default:
+      return "Cambio de estado";
+  }
+}
+
+function getHistoryIcon(status) {
+  switch (status) {
+    case ISSUE_STATUS.OPEN:
+      return "pi pi-folder-open";
+
+    case ISSUE_STATUS.IN_PROGRESS:
+      return "pi pi-clock";
+
+    case ISSUE_STATUS.CLOSED:
+      return "pi pi-check";
+
+    default:
+      return "pi pi-history";
+  }
 }
 
 watch(

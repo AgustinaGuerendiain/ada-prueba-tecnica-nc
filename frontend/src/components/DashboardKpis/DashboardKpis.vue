@@ -1,164 +1,164 @@
 <template>
-  <section class="dashboard-summary" aria-label="Indicadores">
-    <div class="dashboard-kpis">
-      <KpiCard
-        title="Total de NC"
-        :value="totalIssues"
-        icon="pi pi-list"
-        variant="neutral"
-        action="Ver todas"
-        :active="activeKpi === 'all'"
-        @select="emit('select', 'all')"
-      />
+  <section class="dashboard-summary" aria-labelledby="summary-heading">
+    <h2 id="summary-heading" class="dashboard-summary__title">
+      Situación actual
+    </h2>
 
-      <KpiCard
-        title="Abiertas"
-        :value="openIssues"
-        icon="pi pi-folder-open"
-        variant="neutral"
-        :action="activeKpi === 'open' ? 'Quitar filtro' : 'Ver abiertas'"
-        :active="activeKpi === 'open'"
-        @select="emit('select', 'open')"
-      />
+    <div class="dashboard-summary__panel">
+      <!-- Distribución por estado -->
+      <div class="status-summary">
+        <div class="status-summary__total">
+          <span>Total de no conformidades</span>
+          <strong>{{ totalIssues }}</strong>
+        </div>
 
-      <KpiCard
-        title="En progreso"
-        :value="inProgressIssues"
-        icon="pi pi-clock"
-        variant="primary"
-        :action="
-          activeKpi === 'inProgress' ? 'Quitar filtro' : 'Ver en progreso'
-        "
-        :active="activeKpi === 'inProgress'"
-        @select="emit('select', 'inProgress')"
-      />
+        <div class="status-summary__bar" aria-hidden="true">
+          <span
+            v-for="status in statuses"
+            :key="status.id"
+            class="status-summary__segment"
+            :class="`status--${status.id}`"
+            :style="{ width: `${getPercentage(status.value)}%` }"
+          ></span>
+        </div>
 
-      <KpiCard
-        title="Cerradas"
-        :value="closedIssues"
-        icon="pi pi-check-circle"
-        variant="success"
-        :action="activeKpi === 'closed' ? 'Quitar filtro' : 'Ver cerradas'"
-        :active="activeKpi === 'closed'"
-        @select="emit('select', 'closed')"
-      />
-    </div>
+        <dl class="status-summary__list">
+          <div
+            v-for="status in statuses"
+            :key="status.id"
+            class="status-summary__row"
+          >
+            <dt>
+              <span
+                class="status-summary__dot"
+                :class="`status--${status.id}`"
+                aria-hidden="true"
+              ></span>
 
-    <section class="dashboard-attention">
-      <h2>Requieren atención</h2>
+              {{ status.label }}
+            </dt>
 
-      <div class="dashboard-attention__list">
-        <button
-          type="button"
-          class="dashboard-attention__row"
-          :class="{
-            'dashboard-attention__row--active': activeKpi === 'overdue',
-          }"
-          :aria-pressed="activeKpi === 'overdue'"
-          @click="emit('select', 'overdue')"
-        >
-          <span class="attention-icon attention-icon--warning">
-            <i class="pi pi-calendar-times" aria-hidden="true"></i>
-          </span>
+            <dd>
+              <span class="status-summary__percentage">
+                {{ formatPercentage(status.value) }}
+              </span>
 
-          <strong class="attention-count attention-count--warning">
-            {{ overdueIssues }}
-          </strong>
-
-          <span class="attention-text">
-            <span>NC vencidas</span>
-            <small>Han superado su fecha límite.</small>
-          </span>
-
-          <span class="attention-action">
-            <span>
-              {{ activeKpi === "overdue" ? "Quitar filtro" : "Ver vencidas" }}
-            </span>
-
-            <i
-              :class="
-                activeKpi === 'overdue' ? 'pi pi-times' : 'pi pi-chevron-right'
-              "
-              aria-hidden="true"
-            ></i>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          class="dashboard-attention__row"
-          :class="{
-            'dashboard-attention__row--active': activeKpi === 'critical',
-          }"
-          :aria-pressed="activeKpi === 'critical'"
-          @click="emit('select', 'critical')"
-        >
-          <span class="attention-icon attention-icon--danger">
-            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-          </span>
-
-          <strong class="attention-count attention-count--danger">
-            {{ criticalIssues }}
-          </strong>
-
-          <span class="attention-text">
-            <span>NC críticas sin cerrar</span>
-            <small>Abiertas o en progreso.</small>
-          </span>
-
-          <span class="attention-action">
-            <span>
-              {{ activeKpi === "critical" ? "Quitar filtro" : "Ver críticas" }}
-            </span>
-
-            <i
-              :class="
-                activeKpi === 'critical' ? 'pi pi-times' : 'pi pi-chevron-right'
-              "
-              aria-hidden="true"
-            ></i>
-          </span>
-        </button>
+              <strong class="status-summary__count">
+                {{ status.value }}
+              </strong>
+            </dd>
+          </div>
+        </dl>
       </div>
-    </section>
+
+      <!-- Alertas interactivas -->
+      <section class="attention-summary" aria-labelledby="attention-heading">
+        <h3 id="attention-heading">Requieren atención</h3>
+
+        <button
+          v-for="alert in alerts"
+          :key="alert.id"
+          type="button"
+          class="attention-card"
+          :class="[
+            `attention-card--${alert.variant}`,
+            {
+              'attention-card--empty': alert.value === 0,
+              'attention-card--active': activeAlert === alert.id,
+            },
+          ]"
+          :aria-pressed="activeAlert === alert.id"
+          @click="emit('select-alert', alert.id)"
+        >
+          <span class="attention-card__heading">
+            <i :class="alert.icon" aria-hidden="true"></i>
+            {{ alert.label }}
+          </span>
+
+          <strong class="attention-card__value">
+            {{ alert.value }}
+          </strong>
+
+          <span class="attention-card__action">
+            {{ activeAlert === alert.id ? "Quitar filtro" : "Filtrar listado" }}
+
+            <i
+              :class="
+                activeAlert === alert.id ? 'pi pi-filter-slash' : 'pi pi-filter'
+              "
+              aria-hidden="true"
+            ></i>
+          </span>
+        </button>
+      </section>
+    </div>
   </section>
 </template>
 
 <script setup>
-import KpiCard from "../KpiCard/KpiCard.vue";
+import { computed } from "vue";
 
-defineProps({
-  totalIssues: {
-    type: Number,
-    required: true,
-  },
-  openIssues: {
-    type: Number,
-    required: true,
-  },
-  inProgressIssues: {
-    type: Number,
-    required: true,
-  },
-  closedIssues: {
-    type: Number,
-    required: true,
-  },
-  overdueIssues: {
-    type: Number,
-    required: true,
-  },
-  criticalIssues: {
-    type: Number,
-    required: true,
-  },
-  activeKpi: {
-    type: String,
-    default: null,
-  },
+const props = defineProps({
+  totalIssues: { type: Number, required: true },
+  openIssues: { type: Number, required: true },
+  inProgressIssues: { type: Number, required: true },
+  closedIssues: { type: Number, required: true },
+  overdueIssues: { type: Number, required: true },
+  criticalIssues: { type: Number, required: true },
+  activeAlert: { type: String, default: null },
 });
 
-const emit = defineEmits(["select"]);
+const emit = defineEmits(["select-alert"]);
+
+const statuses = computed(() => [
+  {
+    id: "open",
+    label: "Abiertas",
+    value: props.openIssues,
+  },
+  {
+    id: "progress",
+    label: "En progreso",
+    value: props.inProgressIssues,
+  },
+  {
+    id: "closed",
+    label: "Cerradas",
+    value: props.closedIssues,
+  },
+]);
+
+const alerts = computed(() => [
+  {
+    id: "overdue",
+    label: "Vencidas",
+    value: props.overdueIssues,
+    icon: "pi pi-calendar-times",
+    variant: "warning",
+  },
+  {
+    id: "critical",
+    label: "Críticas sin cerrar",
+    value: props.criticalIssues,
+    icon: "pi pi-exclamation-triangle",
+    variant: "danger",
+  },
+]);
+
+const percentFormatter = new Intl.NumberFormat("es-ES", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+
+function getPercentage(value) {
+  return props.totalIssues ? (value / props.totalIssues) * 100 : 0;
+}
+
+function formatPercentage(value) {
+  return props.totalIssues
+    ? percentFormatter.format(value / props.totalIssues)
+    : "—";
+}
 </script>
 
 <style src="./DashboardKpis.css" scoped></style>

@@ -1,39 +1,53 @@
 <template>
   <div class="issues-list-filters">
     <div class="issues-list-filters__fields">
-      <IconField>
-        <InputIcon class="pi pi-search" />
+      <div class="issues-list-filters__field">
+        <label for="issueSearch">Buscar</label>
 
-        <InputText
-          v-model="searchQuery"
-          placeholder="Buscar por título o ID"
-          aria-label="Buscar por título o ID"
+        <IconField>
+          <InputIcon class="pi pi-search" />
+
+          <InputText
+            id="issueSearch"
+            v-model="searchQuery"
+            placeholder="Título o ID"
+            fluid
+          />
+        </IconField>
+      </div>
+
+      <div class="issues-list-filters__field">
+        <label for="issueStatuses">Estado</label>
+
+        <MultiSelect
+          v-model="selectedStatuses"
+          inputId="issueStatuses"
+          :options="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Todos"
+          :maxSelectedLabels="1"
+          selectedItemsLabel="{0} estados"
+          :showToggleAll="false"
+          showClear
           fluid
         />
-      </IconField>
+      </div>
 
-      <MultiSelect
-        v-model="selectedStatuses"
-        :options="statusOptions"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Todos los estados"
-        aria-label="Filtrar por estado"
-        :maxSelectedLabels="3"
-        showClear
-        fluid
-      />
+      <div class="issues-list-filters__field">
+        <label for="issuePriority">Prioridad</label>
 
-      <Select
-        v-model="selectedPriority"
-        :options="priorityOptions"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Todas las prioridades"
-        aria-label="Filtrar por prioridad"
-        showClear
-        fluid
-      />
+        <Select
+          v-model="selectedPriority"
+          inputId="issuePriority"
+          :options="priorityOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Todas"
+          showClear
+          fluid
+        />
+      </div>
     </div>
 
     <div class="issues-list-filters__actions">
@@ -51,14 +65,10 @@
       <Button
         label="Limpiar filtros"
         icon="pi pi-filter-slash"
+        severity="secondary"
         variant="text"
         size="small"
-        :disabled="
-          !selectedStatuses?.length &&
-          !selectedPriority &&
-          !searchQuery &&
-          !onlyOverdue
-        "
+        :disabled="!hasFilters"
         @click="emit('reset')"
       />
     </div>
@@ -66,6 +76,8 @@
 </template>
 
 <script setup>
+import { computed } from "vue";
+
 import MultiSelect from "primevue/multiselect";
 import Select from "primevue/select";
 import InputText from "primevue/inputtext";
@@ -100,6 +112,14 @@ const priorityOptions = Object.entries(PRIORITY_CONFIG).map(
     value,
     label: config.label,
   }),
+);
+
+const hasFilters = computed(
+  () =>
+    Boolean(selectedStatuses.value?.length) ||
+    Boolean(selectedPriority.value) ||
+    Boolean(searchQuery.value) ||
+    onlyOverdue.value,
 );
 </script>
 
