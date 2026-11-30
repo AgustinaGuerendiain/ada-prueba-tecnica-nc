@@ -1,73 +1,108 @@
-import { describe, it, expect } from "vitest";
-import { ref, effectScope } from "vue";
+import { describe, it, expect, afterEach } from "vitest";
+import { effectScope, nextTick } from "vue";
 
 import { useIssueFilters } from "./useIssueFilters";
-import { ISSUE_STATUS, ISSUE_PRIORITY } from "../constants/issues";
-
-const mockIssues = [
-  {
-    id: 1,
-    titulo: "Problema de higiene",
-    hotelId: 1,
-    seccion: "COCINA",
-    estado: ISSUE_STATUS.OPEN,
-    prioridad: ISSUE_PRIORITY.CRITICAL,
-    openedAt: "2026-11-10T10:00:00",
-    overdue: true,
-  },
-  {
-    id: 2,
-    titulo: "Problema de mantenimiento",
-    hotelId: 1,
-    seccion: "HABITACIONES",
-    estado: ISSUE_STATUS.IN_PROGRESS,
-    prioridad: ISSUE_PRIORITY.HIGH,
-    openedAt: "2026-11-15T10:00:00",
-    overdue: false,
-  },
-  {
-    id: 3,
-    titulo: "Problema de seguridad",
-    hotelId: 2,
-    seccion: "SEGURIDAD",
-    estado: ISSUE_STATUS.CLOSED,
-    prioridad: ISSUE_PRIORITY.CRITICAL,
-    openedAt: "2026-11-20T10:00:00",
-    overdue: false,
-  },
-];
 
 describe("useIssueFilters", () => {
-  it("calcula correctamente los indicadores por estado", () => {
-    const scope = effectScope();
+  let scope;
 
-    scope.run(() => {
-      // Arrange: prepara los datos
-      const issues = ref(mockIssues);
+  function setup() {
+    scope = effectScope();
+    return scope.run(() => useIssueFilters());
+  }
 
-      // Act: ejecuta el composable
-      const filters = useIssueFilters(issues);
-
-      // Assert: comprueba los resultados
-      expect(filters.totalIssues.value).toBe(3);
-      expect(filters.openIssues.value).toBe(1);
-      expect(filters.inProgressIssues.value).toBe(1);
-      expect(filters.closedIssues.value).toBe(1);
-    });
-
-    scope.stop();
+  afterEach(() => {
+    scope?.stop();
   });
 
-  it("excluye las no conformidades críticas cerradas", () => {
-    const scope = effectScope();
+  it("aplica los filtros generales a ambas consultas", () => {
+    const filters = setup();
 
-    scope.run(() => {
-      const issues = ref(mockIssues);
-      const filters = useIssueFilters(issues);
+    filters.selectedHotel.value = 1;
+    filters.selectedSection.value = "COCINA";
 
-      expect(filters.criticalIssues.value).toBe(1);
+    expect(filters.globalParams.value).toMatchObject({
+      hotelId: 1,
+      section: "COCINA",
     });
 
-    scope.stop();
+    expect(filters.listParams.value).toMatchObject({
+      hotelId: 1,
+      section: "COCINA",
+    });
+  });
+
+  it("aplica los filtros particulares únicamente al listado", () => {
+    const filters = setup();
+
+    filters.selectedStatus.value = "OPEN";
+    filters.selectedPriority.value = "CRITICAL";
+    filters.searchQuery.value = "limpieza";
+
+    expect(filters.listParams.value).toMatchObject({
+      status: "OPEN",
+      priority: "CRITICAL",
+      q: "limpieza",
+    });
+
+    expect(filters.globalParams.value).not.toHaveProperty("status");
+    expect(filters.globalParams.value).not.toHaveProperty("priority");
+    expect(filters.globalParams.value).not.toHaveProperty("q");
+  });
+
+  it("aplica las fechas solo cuando el rango está completo", () => {
+    const filters = setup();
+
+    filters.selectedDateRange.value = [new Date(2026, 10, 1)];
+
+    expect(filters.globalParams.value.from).toBeUndefined();
+    expect(filters.globalParams.value.to).toBeUndefined();
+
+    filters.selectedDateRange.value = [
+      new Date(2026, 10, 1),
+      new Date(2026, 10, 30),
+    ];
+
+    expect(filters.globalParams.value).toMatchObject({
+      from: "2026-11-01",
+      to: "2026-11-30",
+    });
+  });
+
+  it("activa y desactiva los filtros mediante los indicadores", () => {
+    const filters = setup();
+
+    filters.selectedHotel.value = 1;
+
+    filters.selectAlert("overdue");
+
+    expect(filters.listParams.value.overdue).toBe(true);
+    expect(filters.activeAlert.value).toBe("overdue");
+
+    filters.selectAlert("critical");
+
+    expect(filters.listParams.value.overdue).toBeUndefined();
+    expect(filters.listParams.value.priority).toBe("CRITICAL");
+    expect(filters.activeAlert.value).toBe("critical");
+
+    filters.selectAlert("critical");
+
+    expect(filters.activeAlert.value).toBeNull();
+    expect(filters.listParams.value.priority).toBeUndefined();
+
+    // Los indicadores no modifican el contexto general
+    expect(filters.selectedHotel.value).toBe(1);
+  });
+
+  it("desactiva el filtro de vencidas al seleccionar cerradas", async () => {
+    const filters = setup();
+
+    filters.onlyOverdue.value = true;
+    filters.selectedStatus.value = "CLOSED";
+
+    await nextTick();
+
+    expect(filters.onlyOverdue.value).toBe(false);
+    expect(filters.listParams.value.overdue).toBeUndefined();
   });
 });

@@ -53,7 +53,7 @@
 
       <!-- Alertas interactivas -->
       <section class="attention-summary" aria-labelledby="attention-heading">
-        <h3 id="attention-heading">Requieren atención</h3>
+        <h3 id="attention-heading">Indicadores destacados</h3>
 
         <button
           v-for="alert in alerts"
@@ -138,7 +138,7 @@ const alerts = computed(() => [
   },
   {
     id: "critical",
-    label: "Críticas sin cerrar",
+    label: "Prioridad crítica",
     value: props.criticalIssues,
     icon: "pi pi-exclamation-triangle",
     variant: "danger",

@@ -4,7 +4,7 @@
       <h1>Gestión de no conformidades</h1>
     </header>
 
-    <!-- Cargando -->
+    <!-- Carga inicial -->
     <div
       v-if="loading"
       class="dashboard__loading"
@@ -16,7 +16,7 @@
       <Skeleton height="300px" />
     </div>
 
-    <!-- Error -->
+    <!-- Error de carga inicial -->
     <div v-else-if="error" class="dashboard__error">
       <Message severity="error">
         {{ error }}
@@ -40,13 +40,30 @@
         @reset="resetGlobalFilters"
       />
 
+      <!-- Indicadores -->
+      <Skeleton v-if="summaryLoading" height="260px" />
+
+      <div v-else-if="summaryError" class="dashboard__error">
+        <Message severity="error">
+          {{ summaryError }}
+        </Message>
+
+        <Button
+          label="Reintentar"
+          icon="pi pi-refresh"
+          variant="outlined"
+          @click="loadSummary"
+        />
+      </div>
+
       <DashboardKpis
-        :totalIssues="totalIssues"
-        :openIssues="openIssues"
-        :inProgressIssues="inProgressIssues"
-        :closedIssues="closedIssues"
-        :overdueIssues="overdueIssues"
-        :criticalIssues="criticalIssues"
+        v-else-if="summary"
+        :totalIssues="summary.total"
+        :openIssues="summary.open"
+        :inProgressIssues="summary.inProgress"
+        :closedIssues="summary.closed"
+        :overdueIssues="summary.overdue"
+        :criticalIssues="summary.critical"
         :activeAlert="activeAlert"
         @select-alert="handleAlertSelect"
       />
@@ -62,8 +79,12 @@
           </h2>
 
           <span class="dashboard__results" aria-live="polite">
-            {{ filteredIssues.length }}
-            {{ filteredIssues.length === 1 ? "resultado" : "resultados" }}
+            <template v-if="issuesLoading"> Cargando resultados... </template>
+
+            <template v-else-if="!issuesError">
+              {{ totalRecords }}
+              {{ totalRecords === 1 ? "resultado" : "resultados" }}
+            </template>
           </span>
         </div>
 
@@ -99,7 +120,7 @@
         <!-- Filtros particulares y listado -->
         <div class="dashboard__results-panel">
           <IssuesListFilters
-            v-model:selectedStatuses="selectedStatuses"
+            v-model:selectedStatus="selectedStatus"
             v-model:selectedPriority="selectedPriority"
             v-model:searchQuery="searchQuery"
             v-model:onlyOverdue="onlyOverdue"
@@ -107,7 +128,28 @@
             @reset="resetListFilters"
           />
 
-          <IssuesTable :issues="filteredIssues" />
+          <div v-if="issuesError" class="dashboard__error">
+            <Message severity="error">
+              {{ issuesError }}
+            </Message>
+
+            <Button
+              label="Reintentar"
+              icon="pi pi-refresh"
+              variant="outlined"
+              @click="loadIssues"
+            />
+          </div>
+
+          <IssuesTable
+            v-else
+            :issues="issues"
+            :page="page"
+            :rows="rows"
+            :totalRecords="totalRecords"
+            :loading="issuesLoading"
+            @page-change="handlePageChange"
+          />
         </div>
       </section>
     </template>
@@ -130,36 +172,48 @@ import IssuesListFilters from "../../components/IssuesListFilters/IssuesListFilt
 import IssuesTable from "../../components/IssuesTable/IssuesTable.vue";
 
 import { getSectionLabel } from "../../utils/issues";
-
 import { formatLocalDate, formatDisplayDate } from "../../utils/dates";
 
 defineOptions({
   name: "DashboardView",
 });
 
-const { issues, hotels, loading, error, loadDashboard } = useDashboardData();
-
+// Gestión de filtros
 const {
   selectedHotel,
   selectedSection,
   selectedDateRange,
-  selectedStatuses,
+  selectedStatus,
   selectedPriority,
   searchQuery,
   onlyOverdue,
   onlyClosed,
   activeAlert,
-  totalIssues,
-  openIssues,
-  inProgressIssues,
-  closedIssues,
-  overdueIssues,
-  criticalIssues,
-  filteredIssues,
+  globalParams,
+  listParams,
   selectAlert,
   resetGlobalFilters,
   resetListFilters,
-} = useIssueFilters(issues);
+} = useIssueFilters();
+
+// Carga de datos según los filtros activos
+const {
+  issues,
+  hotels,
+  summary,
+  page,
+  rows,
+  totalRecords,
+  loading,
+  error,
+  summaryLoading,
+  summaryError,
+  issuesLoading,
+  issuesError,
+  loadDashboard,
+  loadSummary,
+  loadIssues,
+} = useDashboardData(globalParams, listParams);
 
 const issuesSection = ref(null);
 const issuesHeading = ref(null);
@@ -192,7 +246,6 @@ const activeGlobalFilters = computed(() => {
 
   if (startDate && endDate) {
     const from = formatDisplayDate(formatLocalDate(startDate));
-
     const to = formatDisplayDate(formatLocalDate(endDate));
 
     filters.push({
@@ -219,6 +272,12 @@ function removeGlobalFilter(id) {
       selectedDateRange.value = null;
       break;
   }
+}
+
+// Actualiza los parámetros de paginación.
+function handlePageChange(event) {
+  page.value = event.page;
+  rows.value = event.rows;
 }
 
 async function handleAlertSelect(alert) {

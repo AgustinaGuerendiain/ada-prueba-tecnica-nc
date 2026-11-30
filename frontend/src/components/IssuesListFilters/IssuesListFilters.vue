@@ -10,25 +10,22 @@
           <InputText
             id="issueSearch"
             v-model="searchQuery"
-            placeholder="Título o ID"
+            placeholder="Título o descripción"
             fluid
           />
         </IconField>
       </div>
 
       <div class="issues-list-filters__field">
-        <label for="issueStatuses">Estado</label>
+        <label for="issueStatus">Estado</label>
 
-        <MultiSelect
-          v-model="selectedStatuses"
-          inputId="issueStatuses"
+        <Select
+          v-model="selectedStatus"
+          inputId="issueStatus"
           :options="statusOptions"
           optionLabel="label"
           optionValue="value"
           placeholder="Todos"
-          :maxSelectedLabels="1"
-          selectedItemsLabel="{0} estados"
-          :showToggleAll="false"
           showClear
           fluid
         />
@@ -78,7 +75,6 @@
 <script setup>
 import { computed } from "vue";
 
-import MultiSelect from "primevue/multiselect";
 import Select from "primevue/select";
 import InputText from "primevue/inputtext";
 import IconField from "primevue/iconfield";
@@ -95,7 +91,7 @@ defineProps({
   },
 });
 
-const selectedStatuses = defineModel("selectedStatuses");
+const selectedStatus = defineModel("selectedStatus");
 const selectedPriority = defineModel("selectedPriority");
 const searchQuery = defineModel("searchQuery");
 const onlyOverdue = defineModel("onlyOverdue");
@@ -116,9 +112,9 @@ const priorityOptions = Object.entries(PRIORITY_CONFIG).map(
 
 const hasFilters = computed(
   () =>
-    Boolean(selectedStatuses.value?.length) ||
+    Boolean(selectedStatus.value) ||
     Boolean(selectedPriority.value) ||
-    Boolean(searchQuery.value) ||
+    Boolean(searchQuery.value.trim()) ||
     onlyOverdue.value,
 );
 </script>

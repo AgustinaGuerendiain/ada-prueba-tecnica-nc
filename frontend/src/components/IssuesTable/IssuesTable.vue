@@ -1,6 +1,12 @@
 <template>
-  <div class="issues-table">
-    <div v-if="!issues.length" class="issues-table__empty">
+  <div class="issues-table" :aria-busy="loading">
+    <!-- Cargando listado -->
+    <div v-if="loading" role="status" aria-label="Cargando listado">
+      <Skeleton height="300px" />
+    </div>
+
+    <!-- Sin resultados -->
+    <div v-else-if="!issues.length" class="issues-table__empty">
       <i class="pi pi-search" aria-hidden="true"></i>
 
       <strong>No se encontraron no conformidades</strong>
@@ -10,7 +16,7 @@
     <template v-else>
       <!-- Desktop -->
       <div class="issues-table__desktop">
-        <DataTable :value="paginatedIssues" dataKey="id" stripedRows>
+        <DataTable :value="issues" dataKey="id" stripedRows>
           <Column header="No conformidad">
             <template #body="{ data }">
               <div class="issue-cell">
@@ -90,7 +96,7 @@
       <div class="issues-table__mobile">
         <Accordion v-model:value="expandedIssues" multiple>
           <AccordionPanel
-            v-for="issue in paginatedIssues"
+            v-for="issue in issues"
             :key="issue.id"
             :value="String(issue.id)"
           >
@@ -106,31 +112,31 @@
                   {{ issue.hotelNombre }}
                 </span>
 
-                <div class="issue-mobile__tags">
-                  <div class="issue-mobile__tag-group">
+                <span class="issue-mobile__tags">
+                  <span class="issue-mobile__tag-group">
                     <span class="issue-mobile__tag-label">Estado</span>
 
                     <Tag
                       :value="STATUS_CONFIG[issue.estado].label"
                       :severity="STATUS_CONFIG[issue.estado].severity"
                     />
-                  </div>
+                  </span>
 
-                  <div class="issue-mobile__tag-group">
+                  <span class="issue-mobile__tag-group">
                     <span class="issue-mobile__tag-label">Prioridad</span>
 
                     <Tag
                       :value="PRIORITY_CONFIG[issue.prioridad].label"
                       :severity="PRIORITY_CONFIG[issue.prioridad].severity"
                     />
-                  </div>
+                  </span>
 
-                  <div v-if="issue.overdue" class="issue-mobile__tag-group">
+                  <span v-if="issue.overdue" class="issue-mobile__tag-group">
                     <span class="issue-mobile__tag-label">Vencimiento</span>
 
                     <Tag value="Vencida" severity="warn" />
-                  </div>
-                </div>
+                  </span>
+                </span>
               </span>
             </AccordionHeader>
 
@@ -171,35 +177,37 @@
           </AccordionPanel>
         </Accordion>
       </div>
-
-      <!-- Paginación compartida -->
-      <div class="issues-table__pagination">
-        <Paginator
-          v-model:first="first"
-          v-model:rows="rows"
-          :totalRecords="issues.length"
-          :rowsPerPageOptions="[5, 10, 20, 50]"
-          :template="{
-            '767px':
-              'PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown',
-            default:
-              'CurrentPageReport FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown',
-          }"
-          currentPageReportTemplate="{first}-{last} de {totalRecords}"
-        />
-      </div>
     </template>
+
+    <!-- Paginación compartida -->
+    <div v-if="totalRecords > 0" class="issues-table__pagination">
+      <Paginator
+        :first="page * rows"
+        :rows="rows"
+        :totalRecords="totalRecords"
+        :rowsPerPageOptions="[5, 10, 20, 50]"
+        :template="{
+          '767px':
+            'PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown',
+          default:
+            'CurrentPageReport FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown',
+        }"
+        currentPageReportTemplate="{first}-{last} de {totalRecords}"
+        @page="emit('page-change', $event)"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue";
+import { ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 
 import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import Tag from "primevue/tag";
 import Paginator from "primevue/paginator";
+import Skeleton from "primevue/skeleton";
 
 import Accordion from "primevue/accordion";
 import AccordionPanel from "primevue/accordionpanel";
@@ -216,32 +224,35 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  page: {
+    type: Number,
+    required: true,
+  },
+  rows: {
+    type: Number,
+    required: true,
+  },
+  totalRecords: {
+    type: Number,
+    required: true,
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const first = ref(0);
-const rows = ref(5);
+const emit = defineEmits(["page-change"]);
+
 const expandedIssues = ref([]);
 
-const paginatedIssues = computed(() =>
-  props.issues.slice(first.value, first.value + rows.value),
-);
-
+// Cierra los desplegables cuando se actualiza el listado.
 watch(
   () => props.issues,
   () => {
-    first.value = 0;
     expandedIssues.value = [];
   },
 );
-
-watch(rows, () => {
-  first.value = 0;
-  expandedIssues.value = [];
-});
-
-watch(first, () => {
-  expandedIssues.value = [];
-});
 </script>
 
 <style src="./IssuesTable.css" scoped></style>
