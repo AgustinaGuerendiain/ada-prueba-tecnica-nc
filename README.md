@@ -27,7 +27,7 @@ Las instrucciones originales de arranque y las credenciales de prueba se encuent
 
 ### Backend
 
-Se mantiene el stack proporcionado. Para el endpoit de agregados utilice criteria, una libreria que ya estaban utlizando previamente.
+Se mantiene el stack proporcionado. Para el endpoint de agregados utilicé Criteria API, reutilizando la lógica de filtrado existente en el proyecto.
 
 ## Funcionalidades implementadas
 
@@ -305,7 +305,7 @@ La implementación se organizó mediante:
 - `IssueSummaryRepository`: construcción y ejecución de la consulta de agregación.
 - `IssueController`: incorporación del nuevo endpoint.
 
-Se documentó el nuevo endpoint mediante Swagger / OpenAPI. El cuadro de mando consume directamente este endpoin para mostrar sus indicadores.
+Se documentó el nuevo endpoint mediante Swagger / OpenAPI. El cuadro de mando consume directamente este endpoint para mostrar sus indicadores.
 
 ## Cómo probar la aplicación
 
@@ -345,13 +345,6 @@ cd frontend
 npm run test
 ```
 
-Para generar la compilación del frontend:
-
-```bash
-cd frontend
-npm run build
-```
-
 ### Backend
 
 Se añadieron cuatro tests de integración para el endpoint de agregados:
@@ -368,108 +361,50 @@ cd backend
 ./mvnw verify
 ```
 
-También es posible ejecutar los tests mediante Docker,
-sin instalar Java localmente. Desde la raíz del proyecto,
-en PowerShell:
-
-```powershell
-docker run --rm -v "$($PWD.Path)/backend:/app" -w /app eclipse-temurin:22-jdk-alpine sh ./mvnw verify
-```
-
-### Validaciones realizadas
-
-Durante el desarrollo se obtuvieron los siguientes resultados:
-
-- Backend: 36 tests superados, incluidos los cuatro añadidos.
-- Frontend: 5 tests superados.
-- Compilación del frontend correcta.
-- Comprobación del endpoint de agregados mediante Swagger.
-- Comprobaciones funcionales de navegación, filtros,
-  indicadores y paginación.
-- Revisión responsive en anchos de 320, 390, 768, 1024
-  y 1280 píxeles.
-
 ## Qué mejoraría con más tiempo
 
 ### Ampliación del cuadro de mando
 
-- Incorporar gráficos de evolución temporal de las NC
-  abiertas, cerradas y vencidas.
+- Incorporar gráficos de evolución temporal de las NC abiertas, cerradas y vencidas.
 - Añadir comparativas entre hoteles, secciones y responsables.
-- Incorporar indicadores de tiempo medio de resolución,
-  porcentaje de cierres dentro de plazo y carga de trabajo.
-- Implementar filtrado cruzado entre gráficos (cross-filtering),
-  permitiendo que la selección de un elemento de un gráfico
-  actualice otras visualizaciones y el listado.
-- Evaluar qué indicadores adicionales aportan valor según
-  las necesidades reales de los responsables de equipo.
+- Incorporar indicadores de tiempo medio de resolución, porcentaje de cierres dentro de plazo y carga de trabajo.
+- Implementar filtrado cruzado entre gráficos, permitiendo que la selección de un elemento de un gráfico actualice otras visualizaciones y el listado.
+- Evaluar qué indicadores adicionales aportan valor según las necesidades reales.
 
 ### Funcionalidades
 
-- Implementar el endpoint de cambio de estado y su integración
-  con la interfaz, respetando las transiciones válidas y
-  registrando los cambios en el historial.
-- Incorporar ordenación por columnas utilizando las
-  posibilidades que ya ofrece la API.
-- Ampliar las opciones de filtrado según las necesidades
-  de los usuarios.
-- Evaluar la exportación de resultados para facilitar
-  la elaboración de informes.
+- Implementar el endpoint de cambio de estado y su integración con la interfaz, respetando las transiciones válidas y registrando los cambios en el historial.
+- Incorporar ordenación por columnas utilizando las posibilidades que ya ofrece la API.
+- Ampliar las opciones de filtrado según las necesidades de los usuarios.
+- Evaluar la exportación de resultados para facilitar la elaboración de informes.
 
 ### Rendimiento y gestión de datos
 
-- Incorporar debounce en el buscador para reducir el número
-  de peticiones al servidor.
-- Implementar un mecanismo de cancelación o control de
-  peticiones simultáneas. Actualmente, ante cambios rápidos
-  de filtros y respuestas con distinta latencia, una respuesta
-  anterior podría sobrescribir los resultados más recientes.
-- Optimizar la carga inicial mediante carga diferida de vistas.
+- Implementar un mecanismo de cancelación o control de peticiones simultáneas. Actualmente, ante cambios rápidos de filtros y respuestas con distinta latencia, una respuesta anterior podría sobrescribir los resultados más recientes.
 - Evaluar estrategias de caché para consultas recurrentes.
 
 ### Seguridad y autenticación
 
-- Centralizar la gestión de respuestas HTTP 401.
-- Gestionar la expiración de la sesión y la redirección
-  al inicio de sesión.
-- Evaluar alternativas de almacenamiento del token JWT
-  en función de los requisitos de seguridad del proyecto.
+- Gestionar la expiración de la sesión y la redirección al inicio de sesión.
+- Evaluar el almacenamiento del token JWT mediante cookies.
 
 ### Diseño y accesibilidad
 
-- Profundizar en las comprobaciones de accesibilidad,
-  contraste y navegación mediante teclado.
-- Mejorar la asociación accesible de determinadas etiquetas
-  de los campos de selección.
-- Revisar la gestión del foco durante los cambios de vista.
-- Consolidar patrones de estilos compartidos a medida que
-  crezca la aplicación.
-- Realizar pruebas adicionales en dispositivos físicos
-  y con usuarios reales.
+- Profundizar en las comprobaciones de accesibilidad y navegación mediante teclado.
+- Consolidar estilos compartidos a medida que crezca la aplicación.
 
 ### Calidad y mantenimiento
 
 - Ampliar los tests unitarios y de integración.
 - Incorporar tests de componentes y pruebas end-to-end.
-- Añadir cobertura específica para peticiones simultáneas,
-  paginación y errores de red.
-- Ampliar los tests de correspondencia entre los indicadores
-  agregados y los resultados del listado.
+- Ampliar los tests de correspondencia entre los indicadores agregados y los resultados del listado.
 
 ## Alcance de la entrega
 
-Se ha priorizado el desarrollo de una interfaz funcional,
-responsive y fácil de utilizar, así como una arquitectura
-comprensible y mantenible.
-
-Las decisiones se han tomado teniendo en cuenta el alcance
-de la prueba técnica, evitando incorporar funcionalidades
-o abstracciones que no fueran necesarias para resolver
-los objetivos principales.
+Priorice el desarrollo de una interfaz funcional, responsive y fácil de utilizar, así como una arquitectura comprensible y mantenible.
+Las decisiones se tomaron teniendo en cuenta el alcance de la prueba técnica.
 
 # Instrucciones originales de instalación y ejecución
-
-# README ANTERIOR
 
 # Prueba técnica ADA: gestión de NC
 
