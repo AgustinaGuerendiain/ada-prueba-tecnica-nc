@@ -106,19 +106,31 @@
                   {{ issue.hotelNombre }}
                 </span>
 
-                <span class="issue-mobile__tags">
-                  <Tag
-                    :value="STATUS_CONFIG[issue.estado].label"
-                    :severity="STATUS_CONFIG[issue.estado].severity"
-                  />
+                <div class="issue-mobile__tags">
+                  <div class="issue-mobile__tag-group">
+                    <span class="issue-mobile__tag-label">Estado</span>
 
-                  <Tag
-                    :value="PRIORITY_CONFIG[issue.prioridad].label"
-                    :severity="PRIORITY_CONFIG[issue.prioridad].severity"
-                  />
+                    <Tag
+                      :value="STATUS_CONFIG[issue.estado].label"
+                      :severity="STATUS_CONFIG[issue.estado].severity"
+                    />
+                  </div>
 
-                  <Tag v-if="issue.overdue" value="Vencida" severity="warn" />
-                </span>
+                  <div class="issue-mobile__tag-group">
+                    <span class="issue-mobile__tag-label">Prioridad</span>
+
+                    <Tag
+                      :value="PRIORITY_CONFIG[issue.prioridad].label"
+                      :severity="PRIORITY_CONFIG[issue.prioridad].severity"
+                    />
+                  </div>
+
+                  <div v-if="issue.overdue" class="issue-mobile__tag-group">
+                    <span class="issue-mobile__tag-label">Vencimiento</span>
+
+                    <Tag value="Vencida" severity="warn" />
+                  </div>
+                </div>
               </span>
             </AccordionHeader>
 

@@ -73,6 +73,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+  box-shadow: var(--shadow-md);
 }
 
 .issue-overview__item {
@@ -130,7 +131,7 @@
 
 .detail-card {
   --p-card-border-radius: var(--radius-md);
-  --p-card-shadow: none;
+  --p-card-shadow: var(--shadow-md);
 
   border: 1px solid var(--color-border);
 }

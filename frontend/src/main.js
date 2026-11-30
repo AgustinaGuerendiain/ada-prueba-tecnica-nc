@@ -10,6 +10,7 @@ import AppPreset from "./theme/preset";
 import localeES from "./theme/locale";
 
 import "primeicons/primeicons.css";
+import "@fontsource-variable/dm-sans";
 import "./style.css";
 
 const app = createApp(App);

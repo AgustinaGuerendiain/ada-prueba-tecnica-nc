@@ -1,8 +1,16 @@
 import { ref, computed, watch } from "vue";
 
 import { formatLocalDate } from "../utils/dates";
-
 import { ISSUE_STATUS, ISSUE_PRIORITY } from "../constants/issues";
+
+// Permite buscar sin distinguir mayusculas, tildes
+function normalizeText(text) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
 
 export function useIssueFilters(issues) {
   // Filtros generales
@@ -10,13 +18,13 @@ export function useIssueFilters(issues) {
   const selectedSection = ref(null);
   const selectedDateRange = ref(null);
 
-  // Filtros del la tabla
+  // Filtros de la tabla
   const selectedStatuses = ref([]);
   const selectedPriority = ref(null);
   const searchQuery = ref("");
   const onlyOverdue = ref(false);
 
-  // Aplica filtros generales
+  // Los filtros generales afectan tanto a los indicadores como al listado
   const globalFilteredIssues = computed(() => {
     const [startDate, endDate] = selectedDateRange.value ?? [];
 
@@ -33,6 +41,7 @@ export function useIssueFilters(issues) {
         selectedSection.value == null ||
         issue.seccion === selectedSection.value;
 
+      // El filtro de fechas solo se aplica cuando el rango está completo
       const matchesDate =
         !from || !to || (openedDate >= from && openedDate <= to);
 
@@ -78,7 +87,7 @@ export function useIssueFilters(issues) {
       ).length,
   );
 
-  // Normaliza la selección del MultiSelect para que use array
+  // Garantiza un array incluso cuando el MultiSelect devuelve null al limpiar
   const statuses = computed(() => selectedStatuses.value ?? []);
 
   const onlyClosed = computed(
@@ -87,9 +96,9 @@ export function useIssueFilters(issues) {
       statuses.value.includes(ISSUE_STATUS.CLOSED),
   );
 
-  // Aplica filtros particulares del listado
+  // Los filtros particulares afectan nada mas al listado
   const filteredIssues = computed(() => {
-    const query = searchQuery.value.trim().toLowerCase();
+    const query = normalizeText(searchQuery.value);
 
     return globalFilteredIssues.value.filter((issue) => {
       const matchesStatus =
@@ -103,7 +112,7 @@ export function useIssueFilters(issues) {
 
       const matchesSearch =
         !query ||
-        issue.titulo.toLowerCase().includes(query) ||
+        normalizeText(issue.titulo).includes(query) ||
         String(issue.id).includes(query);
 
       return (
@@ -112,7 +121,7 @@ export function useIssueFilters(issues) {
     });
   });
 
-  // Determina si los filtros coinciden con alguna alerta
+  // La alerta activa se deriva de los filtros para evitar duplicar estados
   const activeAlert = computed(() => {
     if (searchQuery.value.trim()) return null;
 
@@ -154,6 +163,7 @@ export function useIssueFilters(issues) {
     onlyOverdue.value = false;
   }
 
+  // Las alertas reemplazan los filtros del listado sin modificar el contexto general
   function selectAlert(alert) {
     if (alert !== "overdue" && alert !== "critical") {
       return;
@@ -176,6 +186,7 @@ export function useIssueFilters(issues) {
     }
   }
 
+  // Evita combinar el estado Cerrada con el filtro de vencidas
   watch(onlyClosed, (value) => {
     if (value) {
       onlyOverdue.value = false;

@@ -4,10 +4,9 @@
       <h2 id="context-heading">Contexto de consulta</h2>
 
       <Button
-        label="Limpiar"
+        label="Limpiar filtros"
         icon="pi pi-filter-slash"
-        severity="secondary"
-        variant="text"
+        variant="outlined"
         size="small"
         :disabled="!hasFilters"
         @click="emit('reset')"
@@ -58,6 +57,7 @@
           showIcon
           showClear
           fluid
+          hideOnRangeSelection
         />
 
         <small v-if="selectedDateRange?.[0] && !selectedDateRange?.[1]">

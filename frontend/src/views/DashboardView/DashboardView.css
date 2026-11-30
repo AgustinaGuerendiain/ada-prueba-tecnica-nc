@@ -66,6 +66,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   min-width: 0;
+  box-shadow: var(--shadow-md);
 }
 
 /* Contexto de consulta activo */
