@@ -274,9 +274,9 @@ function removeGlobalFilter(id) {
   }
 }
 
-// Actualiza los parámetros de paginación.
+// Actualiza los parámetros de paginación
 function handlePageChange(event) {
-  page.value = event.page;
+  page.value = event.rows !== rows.value ? 0 : event.page;
   rows.value = event.rows;
 }
 

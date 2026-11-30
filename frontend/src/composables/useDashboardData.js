@@ -75,20 +75,24 @@ export function useDashboardData(globalParams, listParams) {
     }
   }
 
-  // Actualiza los indicadores cuando cambia el contexto general.
+  // Actualiza los indicadores cuando cambia el contexto general
   watch(globalParams, loadSummary);
 
-  // Reinicia la paginación al cambiar los filtros o el tamaño de página.
-  watch([listParams, rows], () => {
-    if (page.value === 0) {
-      loadIssues();
-    } else {
-      page.value = 0;
-    }
-  });
+  // Actualiza el listado cuando cambian los filtros o la paginación.
+  watch(
+    [listParams, page, rows],
+    ([params, currentPage, pageSize], [oldParams, , oldSize]) => {
+      const filtersChanged = params !== oldParams;
+      const sizeChanged = pageSize !== oldSize;
 
-  // Actualiza el listado cuando cambia la página.
-  watch(page, loadIssues);
+      if ((filtersChanged || sizeChanged) && currentPage !== 0) {
+        page.value = 0;
+        return;
+      }
+
+      loadIssues();
+    },
+  );
 
   onMounted(loadDashboard);
 
